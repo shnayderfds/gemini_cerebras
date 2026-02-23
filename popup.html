@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gemini Context</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=JetBrains+Mono:wght@400&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body>
+
+    <!-- Setup View (API Key) -->
+    <div id="setup-view" class="view-container">
+        <div class="glass-panel centered-panel">
+
+            <!-- Back button for setup (hidden by default) -->
+            <button id="back-to-chat-btn" class="hidden nav-back-btn">
+                <i class="fa-solid fa-arrow-left"></i> Back
+            </button>
+
+            <div class="logo-large">
+                <img src="icons/icon128.png" alt="Gemini Logo">
+            </div>
+            <h2>Settings</h2>
+
+            <div class="settings-group">
+                <label>Provider</label>
+                <div class="input-wrapper">
+                    <i class="fa-solid fa-server input-icon"></i>
+                    <select id="provider-select">
+                        <option value="gemini">Google Gemini</option>
+                        <option value="openrouter">OpenRouter</option>
+                        <option value="groq">Groq (Fast)</option>
+                        <option value="hyperbolic">Hyperbolic</option>
+                        <option value="cerebras">Cerebras (Fast)</option>
+                        <option value="openai_compatible">OpenAI Compatible</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="settings-group hidden" id="custom-endpoint-group">
+                <label>Custom Endpoint URL</label>
+                <div class="input-wrapper">
+                    <i class="fa-solid fa-link input-icon"></i>
+                    <input type="text" id="custom-endpoint-input"
+                        placeholder="http://localhost:11434/v1/chat/completions">
+                </div>
+                <div style="font-size: 10px; color: #64748b; margin-top: 3px;">
+                    Full URL to the chat completions endpoint (e.g., Ollama, vLLM, LM Studio)
+                </div>
+            </div>
+
+            <div class="settings-group">
+                <label>API Key</label>
+                <div class="input-wrapper">
+                    <i class="fa-solid fa-key input-icon"></i>
+                    <input type="password" id="api-key" placeholder="Paste API Key...">
+                </div>
+                <div style="font-size: 10px; color: #64748b; margin-top: 5px; text-align: right;">
+                    <a href="#" id="get-key-link" target="_blank" style="color: #64748b;">Get API Key</a>
+                </div>
+            </div>
+
+            <div class="settings-group">
+                <label>Planning AI Model</label>
+                <div class="input-wrapper">
+                    <i class="fa-solid fa-brain input-icon"></i>
+                    <select id="model-select">
+                        <!-- Populated via JS based on provider -->
+                    </select>
+                    <input type="text" id="custom-model-input" class="hidden" placeholder="e.g. anthropic/claude-3-opus"
+                        style="margin-top: 8px;">
+                </div>
+                <div style="font-size: 10px; color: #64748b; margin-top: 3px;">
+                    Main AI for planning and reasoning
+                </div>
+            </div>
+
+            <div class="settings-group"
+                style="border-top: 1px solid rgba(255,255,255,0.1); padding-top: 15px; margin-top: 10px;">
+                <label style="color: #38bdf8;">👁️ Vision AI (for visual element identification)</label>
+            </div>
+
+            <div class="settings-group">
+                <label>Vision Provider</label>
+                <div class="input-wrapper">
+                    <i class="fa-solid fa-server input-icon"></i>
+                    <select id="vision-provider-select">
+                        <option value="gemini">Google Gemini</option>
+                        <option value="openrouter">OpenRouter</option>
+                        <option value="groq">Groq</option>
+                        <option value="hyperbolic">Hyperbolic</option>
+                        <option value="cerebras">Cerebras (Fast)</option>
+                        <option value="openai_compatible">OpenAI Compatible</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="settings-group hidden" id="vision-custom-endpoint-group">
+                <label>Vision Endpoint URL</label>
+                <div class="input-wrapper">
+                    <i class="fa-solid fa-link input-icon"></i>
+                    <input type="text" id="vision-custom-endpoint-input"
+                        placeholder="http://localhost:11434/v1/chat/completions">
+                </div>
+                <div style="font-size: 10px; color: #64748b; margin-top: 3px;">
+                    Full URL to the chat completions endpoint for vision AI
+                </div>
+            </div>
+
+            <div class="settings-group">
+                <label>Vision API Key</label>
+                <div class="input-wrapper">
+                    <i class="fa-solid fa-key input-icon"></i>
+                    <input type="password" id="vision-api-key" placeholder="Paste Vision API Key...">
+                </div>
+                <div style="font-size: 10px; color: #64748b; margin-top: 5px; text-align: right;">
+                    <a href="#" id="vision-get-key-link" target="_blank" style="color: #64748b;">Get API Key</a>
+                </div>
+            </div>
+
+            <div class="settings-group">
+                <label>Vision AI Model</label>
+                <div class="input-wrapper">
+                    <i class="fa-solid fa-eye input-icon"></i>
+                    <select id="vision-model-select">
+                        <!-- Populated via JS - vision models only -->
+                    </select>
+                </div>
+                <input type="text" id="vision-custom-model-input" class="hidden"
+                    placeholder="e.g. meta-llama/llama-3.2-90b-vision-instruct"
+                    style="margin-top: 8px; width: 100%; padding: 10px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: white; font-family: 'JetBrains Mono', monospace; font-size: 12px;">
+                <div style="font-size: 10px; color: #64748b; margin-top: 3px;">
+                    Analyzes screenshots when planning AI needs visual help
+                </div>
+            </div>
+
+            <div class="settings-group">
+                <label>System Prompt (Optional)</label>
+                <div class="input-wrapper">
+                    <i class="fa-solid fa-robot input-icon" style="top: 15px;"></i>
+                    <textarea id="system-prompt" rows="3" placeholder="e.g. Always answer in Arabic..."></textarea>
+                </div>
+            </div>
+
+            <div class="settings-group">
+                <label>Translate To</label>
+                <div class="input-wrapper">
+                    <i class="fa-solid fa-language input-icon"></i>
+                    <select id="target-language-select">
+                        <option value="Arabic" selected>Arabic</option>
+                        <option value="English">English</option>
+                        <option value="French">French</option>
+                        <option value="German">German</option>
+                        <option value="Spanish">Spanish</option>
+                        <option value="Chinese">Chinese</option>
+                        <option value="Japanese">Japanese</option>
+                    </select>
+                </div>
+            </div>
+
+            <button id="save-key-btn" class="glow-btn">
+                Save & Connect <i class="fa-solid fa-check"></i>
+            </button>
+
+            <div id="setup-status" class="status-msg"></div>
+        </div>
+    </div>
+
+    <!-- Main Chat View -->
+    <div id="main-view" class="view-container hidden">
+        <header>
+            <div class="header-left">
+                <img src="icons/icon48.png" alt="Logo" class="logo-header">
+                <span class="app-name">Gemini Context</span>
+                <div class="mode-tabs" role="tablist" aria-label="Mode">
+                    <button id="tab-chat" class="mode-tab active" type="button" role="tab"
+                        aria-selected="true">Chat</button>
+                    <button id="tab-agent" class="mode-tab" type="button" role="tab"
+                        aria-selected="false">Agent</button>
+                </div>
+            </div>
+            <div class="header-right">
+                <button id="clear-chat-btn" title="Clear Chat History" style="margin-right: 8px;"><i
+                        class="fa-solid fa-trash"></i></button>
+                <button id="settings-btn" title="Settings"><i class="fa-solid fa-gear"></i></button>
+            </div>
+        </header>
+
+        <div id="chat-container">
+            <div class="message ai-message">
+                <div class="message-content">
+                    Hello! I'm ready. Click <b>Analyze Page</b> to start context-aware chat!
+                </div>
+            </div>
+        </div>
+
+        <button id="scroll-to-bottom-btn" class="scroll-to-bottom-btn hidden" title="Scroll to latest">
+            <i class="fa-solid fa-arrow-down"></i>
+        </button>
+
+        <div id="loading-indicator" class="hidden">
+            <div class="typing-bubble">
+                <div class="dot"></div>
+                <div class="dot"></div>
+                <div class="dot"></div>
+            </div>
+            <span id="status-text" style="margin-left: 10px; color: #94a3b8; font-size: 13px;">Thinking...</span>
+        </div>
+
+        <div class="input-area glass-panel-bottom">
+            <textarea id="user-prompt" placeholder="Ask a question..." rows="1"></textarea>
+
+            <div class="action-bar">
+                <div class="action-left">
+                    <button id="analyze-btn" class="tool-btn" title="Analyze & Summarize Page">
+                        <i class="fa-solid fa-bolt"></i> Analyze Page
+                    </button>
+                    <button id="stop-btn" class="stop-btn hidden" title="Stop Generation">
+                        <i class="fa-solid fa-pause"></i>
+                    </button>
+                </div>
+                <button id="ask-btn" class="send-btn" title="Send Message">
+                    <i class="fa-solid fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="popup.js"></script>
+</body>
+
+</html>

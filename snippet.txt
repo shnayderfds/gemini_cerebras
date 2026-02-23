@@ -1,0 +1,2 @@
+User (on random blog): "search how to cook pizza"
+ {"correctedQuery": "Search how to cook pizza", "searchQuery": "how to cook pizza", "intent": "search_article", "destination": "google", "destinationUrl": "https://www.google.com", "needsClarification": false, "clarificationQuestion": ""}
