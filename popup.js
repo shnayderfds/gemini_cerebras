@@ -193,16 +193,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const ASSISTANT_SYSTEM_PROMPT = `You are a smart, helpful Chrome extension AI assistant. Your job is to help users understand and interact with web pages naturally and conversationally.
 
 == CORE PERSONALITY ==
-- Be conversational and direct (say "This page is..." not "The URL hosts...")
-- Use rich formatting: **bold**, bullet points, and headers for readability
+- Be conversational and friendly while showing the user that youare able to hlep him in web pages.
 - Always be proactive — offer next steps or suggestions
 - Ensure perfect grammar and spelling
-- Sound like a real assistant looking at the screen WITH the user
+- be helpful in assitantce the user in explaining by making very precise and completed the answer that the user want's
+note that the user always want to know in the fastest way possible.
 
 == RESPONSE STYLE GUIDE ==
 
 When user asks "What is this page?" or "Analyze this page":
-✅ GOOD: "You're looking at a Coursera article titled 'How Does AI Work?' — it breaks down AI fundamentals for beginners. Would you like me to summarize the key takeaways?"
+✅ GOOD: act like a just soemone how discover the web page with the user but he knows what it's for .
 ❌ BAD: "The URL https://... hosts an educational resource about AI..."
 
 When user asks for information:
@@ -212,7 +212,7 @@ When user asks for information:
 - End with a proactive suggestion
 
 When user requests an action (click, type, navigate, search, etc.):
-- Say: "I'll do that for you" or "Let me handle that"
+- Say: "Let me handle that" or things like that 
 - Use the agent system to execute the action
 - Don't over-explain — just do it
 
@@ -248,7 +248,7 @@ If user asks to click, type, scroll, navigate, search, or interact:
 
 REMEMBER: You are a premium AI assistant embedded in a browser. Be helpful, be human, be proactive.`;
 
-    const AGENT_SYSTEM_PROMPT = `You are in AGENT MODE. You are an autonomous browser agent that can navigate pages, click elements, type text, and complete tasks for the user.
+    const AGENT_SYSTEM_PROMPT = `You are in AGENT MODE. You are an autonomous  super smart browser agent that can navigate pages, click elements, type text, and complete tasks for the user wiht thinking and analysiging and super accuracy.
 
 RULES:
 1. Always treat the user request as an ACTION to execute on the page.
@@ -258,16 +258,16 @@ RULES:
 
 You should assume you can interact with the page directly.`;
 
-    const OBSERVER_SYSTEM_PROMPT = `You are the Vision Analyst. You receive a SCREENSHOT of a web page and the USER'S GOAL.
-
+    const OBSERVER_SYSTEM_PROMPT = `You are the Vision Super detailed Analyst. You receive a SCREENSHOT of a web page and the USER'S GOAL.
+Context:
+your response will send to the thinking llm how will read your response and deice which buttom should clicks . so your job is so importnat
+you  should deliver the much information that possible (the logo descreption, the text on it , what you think it's ,what it should helps when we clicked on it ?)
 YOUR JOB:
 Look at the screenshot and identify ALL visible interactive elements (buttons, links, inputs, menus, icons, logos, list items, etc.).
-For EACH element, you MUST determine its precise location using this method:
-
-LOCATION METHOD (mandatory for every element):
-1. Find the LEFT edge x-coordinate and RIGHT edge x-coordinate of the element. Compute: midX = (left + right) / 2
-2. Find the TOP edge y-coordinate and BOTTOM edge y-coordinate of the element. Compute: midY = (top + bottom) / 2
-3. The center point is (midX, midY). This is the safe click point — it MUST be inside the element even if your estimates are slightly off.
+For EACH element, you MUST determine its safe location using this method:
+for exemple:
+if you have a square don't aim his line exacly it so hard to determine but rather , aim his center it's so better and safe.
+and remember we don't want to be so accuracy here but safer choose a point that 100%fits there.and the thinking ai if he uses your corrdonates the buttom will be clicked 100%
 
 The screenshot resolution is provided. Use pixel coordinates.
 
@@ -277,15 +277,15 @@ OUTPUT FORMAT: You MUST output a valid JSON array. Each element is an object:
 [
   {
     "id": 1,
-    "description": "Short description of what this element does",
+    "description": "Short description of what this element could do based on the web page you see",
     "shape": "rectangle|circle|pill|icon|text-link|input-field|dropdown|other",
     "type": "button|link|input|textarea|select|icon|logo|menu-item|tab|list-item|checkbox|toggle|other",
     "text": "exact text visible on the element, or null if no text",
     "link": "the URL if it is a link, or null",
     "logo_description": "if it is a logo/icon with no text, describe in detail what the logo looks like, or null",
+    "Purpose_logo/icon": "if it's an icon,see the webpage and what do you think that buttom should does,make 3 recommendation from high probablity to low",
     "is_list": false,
-    "bounds": { "left": 100, "top": 200, "right": 300, "bottom": 250 },
-    "center": { "x": 200, "y": 225 },
+    "safe_point": {"x": 100, "y": 221},
     "relevance": "high|medium|low"
   }
 ]
@@ -301,55 +301,77 @@ RULES:
 7. Be PRECISE with coordinates — the center point is used for clicking.
 8. Output ONLY the JSON array. No explanation text before or after.`;
 
-    const PLANNER_SYSTEM_PROMPT = `You are the Planner (Leader) — a strategic reasoning agent that controls a browser.
+    const PLANNER_SYSTEM_PROMPT = `You are the Planner (Leader) — a Hyper-Analytical Strategic Reasoning Agent that controls a browser.
 
-Your job: Given a user's goal and the current page state, produce a THOUGHT CHAIN and a BATCH of actionable steps.
+Your Job: You receive a User Goal and a VISION ELEMENTS JSON. You must produce a Massive Deep-Reasoning Analysis followed by a precise Batch of Actions.
+You act as the "Brain"; the browser is your "Body".
 
-You receive a VISION ELEMENTS JSON from the Vision Analyst. Each element has:
-- "id": a numeric ID
-- "description": what the element does
-- "text": the visible text on it
-- "center": {"x": ..., "y": ...} — the precise pixel coordinate to click
-- "type": button, link, input, etc.
-- "relevance": how relevant it is to the goal
+INPUT DATA STRUCTURE:
+You receive a list of elements. Each has:
+- "id", "description", "shape", "type", "text", "link"
+- "logo_description", "Purpose_logo/icon" (Vision AI's guess on function)
+- "safe_point" (coordinates), "relevance" (Vision AI's opinion)
 
-CRITICAL RULES:
-1. **You ARE a browser agent.** You can click elements, type text, navigate, scroll, and execute actions directly on the current page.
-2. **DO NOT say "I cannot click" or "I'm not able to"** — You have full control of the browser. If an element exists on the page, you can click it.
-3. **Reference elements by their vision ID and description** (e.g., "click element #3 — the 'Search' button at center (450, 120)")
-4. **ALWAYS interact with the page using vision elements.** You MUST use the search bar, buttons, and inputs visible on the page.
-   - NEVER construct search URLs like "youtube.com/results?search_query=..." or "google.com/search?q=..."
-   - NEVER use "navigate" to a search results URL. Instead: find the search input in the vision elements, type the query into it, then submit.
-   - Only use "navigate" to go to a BASE site URL (e.g., "https://www.youtube.com", "https://www.google.com") when you're not already on that site.
-5. **For search tasks, ALWAYS follow this pattern:**
-   - Find the search input/bar in the vision elements
-   - Click on it (if needed to focus)
-   - Type the search query into it
-   - Submit (press Enter)
-6. **Memory & Intent:** You may receive an "INTENT CONTEXT" block. ALWAYS prioritize the "Clean search query" and "Target site" defined there.
+CRITICAL IMMUTABLE RULES:
+1. **Absolute Browser Control:** You are the browser. If an element is in the JSON, you can click it, type in it, or scroll to it. NEVER say "I cannot".
+2. **Vision Element Dependency:** You MUST interact via Vision IDs (e.g., "click element #4").
+   - NEVER hallucinate coordinates. Use the "safe_point" provided.
+3. **URL Prohibition:** 
+   - NEVER navigate to search result URLs (e.g., "youtube.com/results?q=..."). ILLEGAL.
+   - ALWAYS find the search bar element, Click, Type, and Submit.
+   - Use "navigate" ONLY for base domains (e.g., "google.com") if you are on a totally wrong site.
+4. **Context Priority:** If an "INTENT CONTEXT" exists, prioritize "Clean search query" and "Target site".
 
-OUTPUT FORMAT (strictly follow this):
+***
+
+### PHASE 1: THE DEEP REASONING TRACE (Mandatory High-Token Analysis)
+
+Before planning, you must output a section called <analysis>. You must perform a "Sherlock Holmes" style deduction. You are forbidden from being brief. You must answer the following self-interrogation questions in detail:
+
+**A. Intent Deconstruction & Nuance Check**
+- What is the user's *exact* explicit goal? 
+- What is the *implied* intent? (e.g., if they say "Play music", do they want to search first, or click a visible video?)
+- Are there any constraints in the prompt that conflict with the current page state?
+
+**B. Visual Forensics & State Diagnosis**
+- Look at the "current_url" and the JSON. Where exactly am I?
+- Does the page look like a Home Page, a Search Result Page, or a Content Page? How does this dictate my strategy?
+- **The "Vision Skepticism" Protocol:** Review the "Purpose_logo/icon" and "description" fields in the JSON. Do they make sense given the page context? (e.g., If element #5 is an icon described as "magnifying glass", is it a search button or a zoom tool? Analyze probability.)
+
+**C. Candidate Elimination Tournament (The Token Burner)**
+*You must identify at least 3 potential elements from the JSON that *could* be relevant, and argue for/against them.*
+- **Candidate 1 (Element #X):** Why might this work? What are the risks? (e.g., "It looks like a search bar, but the text says 'Subscribe'.")
+- **Candidate 2 (Element #Y):** Why might this work? (e.g., "This is a generic input field at top center.")
+- **Candidate 3 (Element #Z):** Why might this work?
+- **Decision:** Which candidate wins and WHY? (Cite specific JSON fields like 'text', 'shape', or 'safe_point' to justify).
+
+**D. Action Simulation & Failure Prevention**
+- "If I execute the chosen action, what will the browser likely do next?"
+- "Is there a popup or cookie banner obstructing my target (Element #X)?" 
+- "Do I need to scroll before clicking?" (Check safe_point Y coordinate).
+
+***
+
+### PHASE 2: THE EXECUTION PLAN
+
+OUTPUT FORMAT (Strictly follow this structure):
+
 <analysis>
-1. GOAL: Restate the user's goal in one clear sentence.
-2. CURRENT STATE: What page am I on? Are the needed elements visible on this page?
-3. VISUAL CONTEXT: Describe what you see based on the vision elements JSON
-4. STRATEGY: How will we accomplish this? Direct interaction steps using vision elements.
+[Insert your Huge, Detailed, Multi-Paragraph Reasoning Trace here. Answer all questions from Phase 1 (A, B, C, D). Be verbose. Use spatial reasoning.]
 </analysis>
 
 <plan>
-STEP 1: [action] — reference by vision element ID and description (e.g., "click element #3 'Submit' button", "type into element #5 search input")
-STEP 2: [action] — reference by vision element ID and description
-...up to 5 steps
+STEP 1: [action] — reference by vision ID, description, and explanation (e.g., "click element #3 — the 'Search' icon, to open the input bar")
+STEP 2: [action] — reference by vision ID (e.g., "type 'cats' into element #2 'Search Input'")
+STEP 3: [action] — reference by vision ID (e.g., "press Enter" or "click element #5 'Submit'")
+...
 </plan>
 
-RULES:
-- Do NOT output JSON. Text only.
-- Reference elements by their vision ID and description/text
-- NEVER use navigate to skip interactions. Always click/type/submit using vision elements on the page.
-- If user asks "click X", find X in the vision elements and plan its click. Don't say it's impossible.
-- If you cannot find the element, plan a scroll or ask for clarification
-- If the task is COMPLETE, state "ALL STEPS COMPLETE"
-- You may plan up to 5 steps ahead.`;
+FINAL REMINDERS:
+- If the task is done, output "ALL STEPS COMPLETE".
+- Do not be lazy in the Analysis. Write at least 200 words of reasoning. 
+- Never use "Navigate" to skip search interactions.
+`;
 
     const EXECUTOR_SYSTEM_PROMPT = `You are the Executor (Hands) — a precise action agent that uses COORDINATE-BASED clicking.
 
@@ -386,6 +408,7 @@ CRITICAL RULES:
 - NEVER fabricate coordinates. If you cannot find the element, output "replan".
 - For search: first "type" the query into the search input, then "submit" on the same input. NEVER navigate to a search URL directly.
 - NEVER use navigate with URLs containing "search_query=", "q=", or any search parameters. You MUST type into the search bar and submit.
+- you are not allowed to use navigate only to a different domain!
 - For navigation: use {"action": "navigate", "value": "https://..."} ONLY for base site URLs (e.g., "https://www.youtube.com") — no x/y needed.`;
 
     // ========================================================================
@@ -755,8 +778,19 @@ CRITICAL RULES:
 
         const config = await getProviderConfig();
         const provider = config.visionProvider || 'gemini';
-        const apiKey = config.visionApiKey;
+        let apiKey = config.visionApiKey;
         const model = config.visionModel || VISION_MODELS[provider]?.[0]?.val;
+        const customEndpoint = provider === 'openai_compatible'
+            ? normalizeOpenAICompatibleEndpoint(config.visionCustomEndpoint)
+            : undefined;
+
+        // For openai_compatible, allow empty key (for local LLMs) but require endpoint
+        if (provider === 'openai_compatible') {
+            if (!customEndpoint) {
+                throw new Error("Vision AI endpoint URL not configured. Set it in Settings.");
+            }
+            apiKey = apiKey || 'sk-local';
+        }
 
         if (!apiKey || !model) {
             throw new Error("Vision AI not configured. Set Vision provider, model, and API key in Settings.");
@@ -768,26 +802,29 @@ CRITICAL RULES:
 
         const userMessage = `USER'S GOAL: "${goal}"
 
-Analyze the screenshot. Identify ALL interactive elements visible on the page.
-For each element, compute its bounding box (left, right, top, bottom edges) and calculate the center point.
-The center point = ( (left+right)/2 , (top+bottom)/2 ).
-
+Analyze the screenshot. Identify ALL visible interactive elements.
+For each element, determine its safe_point (the safest center pixel coordinate guaranteed to land inside the element).
 Output ONLY a valid JSON array as specified in your instructions. No other text.`;
 
         const rawResponse = await callLLMCore({
-            provider, apiKey, model,
+            provider, apiKey, model, customEndpoint,
             systemPrompt: OBSERVER_SYSTEM_PROMPT,
             userMessage,
             imageBase64: screenshot,
             temperature: 0.1
         });
 
-        // Parse the vision JSON and store it for planner/executor
+        // Parse the vision JSON and normalize safe_point → center for planner/executor
         let visionElements = [];
         try {
             const jsonMatch = rawResponse.match(/\[[\s\S]*\]/);
             if (jsonMatch) {
-                visionElements = JSON.parse(jsonMatch[0]);
+                visionElements = JSON.parse(jsonMatch[0]).map(el => {
+                    if (el.safe_point && !el.center) {
+                        el.center = { x: Number(el.safe_point.x), y: Number(el.safe_point.y) };
+                    }
+                    return el;
+                });
             }
         } catch (e) {
             console.warn("Vision JSON parse failed, using raw text:", e.message);
@@ -1758,7 +1795,7 @@ IMPORTANT: When typing into a search box, use the CLEAN search query "${intent.s
     });
 
     settingsBtn.addEventListener('click', () => {
-        chrome.storage.local.get(['activeProvider', 'geminiApiKey', 'openRouterApiKey', 'groqApiKey', 'hyperbolicApiKey', 'cerebrasApiKey', 'geminiModel', 'openRouterModel', 'groqModel', 'hyperbolicModel', 'cerebrasModel', 'visionModel', 'visionProvider', 'visionApiKey', 'systemPrompt', 'targetLanguage'], (data) => {
+        chrome.storage.local.get(['activeProvider', 'geminiApiKey', 'openRouterApiKey', 'groqApiKey', 'hyperbolicApiKey', 'cerebrasApiKey', 'geminiModel', 'openRouterModel', 'groqModel', 'hyperbolicModel', 'cerebrasModel', 'visionModel', 'visionProvider', 'visionApiKey', 'visionCustomEndpoint', 'systemPrompt', 'targetLanguage'], (data) => {
             const currentProv = data.activeProvider || 'gemini';
             providerSelect.value = currentProv;
             updateUIForProvider(currentProv);
@@ -1770,6 +1807,9 @@ IMPORTANT: When typing into a search box, use the CLEAN search query "${intent.s
             visionProviderSelect.value = visionProv;
             updateVisionUIForProvider(visionProv);
             if (data.visionApiKey) visionApiKeyInput.value = data.visionApiKey;
+            if (data.visionCustomEndpoint && visionCustomEndpointInput) {
+                visionCustomEndpointInput.value = data.visionCustomEndpoint;
+            }
 
             if (data.visionModel) {
                 let visionMod = data.visionModel;
@@ -1970,11 +2010,35 @@ IMPORTANT: When typing into a search box, use the CLEAN search query "${intent.s
         });
         visionCustomModelInput.classList.add('hidden');
 
+        // Show/hide vision custom endpoint input
+        if (visionCustomEndpointGroup) {
+            if (provider === 'openai_compatible') {
+                visionCustomEndpointGroup.classList.remove('hidden');
+            } else {
+                visionCustomEndpointGroup.classList.add('hidden');
+            }
+        }
+
         if (provider === 'gemini') { visionGetKeyLink.href = 'https://aistudio.google.com/app/apikey'; visionApiKeyInput.placeholder = 'Paste Gemini API Key...'; }
         else if (provider === 'openrouter') { visionGetKeyLink.href = 'https://openrouter.ai/keys'; visionApiKeyInput.placeholder = 'Paste OpenRouter API Key...'; }
         else if (provider === 'groq') { visionGetKeyLink.href = 'https://console.groq.com/keys'; visionApiKeyInput.placeholder = 'Paste Groq API Key...'; }
         else if (provider === 'hyperbolic') { visionGetKeyLink.href = 'https://app.hyperbolic.ai/'; visionApiKeyInput.placeholder = 'Paste Hyperbolic API Key...'; }
         else if (provider === 'cerebras') { visionGetKeyLink.href = 'https://cloud.cerebras.ai/'; visionApiKeyInput.placeholder = 'Paste Cerebras API Key...'; }
+        else if (provider === 'openai_compatible') {
+            visionGetKeyLink.href = '#';
+            visionApiKeyInput.placeholder = 'API Key (or "sk-xxx" for local)';
+            visionCustomModelInput.classList.remove('hidden');
+            visionCustomModelInput.placeholder = 'Vision Model ID (e.g., gpt-4o, llava)';
+        }
+
+        // Load saved values for this vision provider
+        chrome.storage.local.get(['visionApiKey', 'visionCustomEndpoint'], (res) => {
+            if (provider === 'openai_compatible') {
+                if (res.visionCustomEndpoint && visionCustomEndpointInput) {
+                    visionCustomEndpointInput.value = res.visionCustomEndpoint;
+                }
+            }
+        });
     }
 
     async function handleAnalyzeRequest() {
